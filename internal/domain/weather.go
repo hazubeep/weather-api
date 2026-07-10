@@ -1,6 +1,8 @@
 package domain
 
-// TODO: Tentukan field mana saja yang akan ditampilkan ke end-user
+import (
+	"context"
+)
 
 type Weather struct {
 	City        string
@@ -17,4 +19,13 @@ type Weather struct {
 	Sunrise     string
 	Sunset      string
 	Visibility  float64
+}
+
+type WeatherCache interface {
+	Get(ctx context.Context, city string) (Weather, error)
+	Set(ctx context.Context, city string, data Weather) error
+}
+
+type WeatherProvider interface {
+	FetchWeather(ctx context.Context, city string) (Weather, error)
 }
