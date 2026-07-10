@@ -47,7 +47,7 @@ func (r *RedisWeatherCache) Set(ctx context.Context, city string, data domain.We
 
 	jsonData, err := json.Marshal(data)
 	if err != nil {
-		return nil
+		return err
 	}
 
 	return r.client.Set(ctx, key, jsonData, r.ttl).Err()
