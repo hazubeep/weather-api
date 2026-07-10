@@ -70,7 +70,7 @@ func toDomain(raw visualCrossingResponse) domain.Weather {
 func (c *visualCrossingClient) FetchWeather(ctx context.Context, city string) (domain.Weather, error) {
 
 	url := fmt.Sprintf(
-		"https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/%s?key=%s&include",
+		"https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/%s?key=%s&include=current&unitGroup=metric&contentType=json",
 		city, c.apiKey,
 	)
 
