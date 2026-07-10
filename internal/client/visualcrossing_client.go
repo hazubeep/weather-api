@@ -87,7 +87,7 @@ func (c *visualCrossingClient) FetchWeather(ctx context.Context, city string) (d
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return domain.Weather{}, fmt.Errorf("visual crossing returns a status of: %d", err)
+		return domain.Weather{}, fmt.Errorf("visual crossing returns a status of: %d", resp.StatusCode)
 	}
 
 	var raw visualCrossingResponse
