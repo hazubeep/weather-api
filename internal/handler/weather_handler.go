@@ -1,8 +1,11 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/hazubeep/weather-api/internal/service"
 )
@@ -16,14 +19,19 @@ func NewWeatherHandler(service *service.WeatherService) *WeatherHandler {
 }
 
 func (h *WeatherHandler) GetWeather(w http.ResponseWriter, r *http.Request) {
-	city := r.URL.Query().Get("city")
+	if r.Method != http.MethodGet {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
 
+	city := strings.TrimSpace(r.URL.Query().Get("city"))
 	if city == "" {
 		writeError(w, http.StatusBadRequest, "city parameter is required")
 		return
 	}
 
-	ctx := r.Context()
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
 
 	weather, err := h.service.GetWeather(ctx, city)
 	if err != nil {
