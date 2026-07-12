@@ -2,10 +2,9 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
-
-	// "net/http"
 	"time"
 
 	"github.com/hazubeep/weather-api/internal/client"
@@ -13,36 +12,45 @@ import (
 	"github.com/hazubeep/weather-api/internal/handler"
 	"github.com/hazubeep/weather-api/internal/repository"
 	"github.com/hazubeep/weather-api/internal/service"
-	"github.com/joho/godotenv"
 	"github.com/redis/go-redis/v9"
 )
 
 func main() {
-	err := godotenv.Load()
+
+	cfg, err := config.Load()
 	if err != nil {
-		log.Fatal("Error loading .env file")
+		log.Fatalf("failed to load config: %v", err)
 	}
 
-	cfg := config.Load()
-
 	rdb := redis.NewClient(&redis.Options{
-		Addr: cfg.Redis.Address,
+		Addr:     cfg.Redis.Addr,
+		Password: cfg.Redis.Password,
+		DB:       cfg.Redis.DB,
 	})
 
 	if _, err := rdb.Ping(context.Background()).Result(); err != nil {
 		log.Fatalf("failed to connect to redis: %v", err)
 	}
 
-	cache := repository.NewRedisWeatherCache(rdb, 1*time.Minute)
-	provider := client.NewVisualCrossingClient(cfg.VisualCrossingApiKey)
+	cache := repository.NewRedisWeatherCache(rdb, cfg.Cache.TTL)
+	provider := client.NewVisualCrossingClient(cfg.Weather.APIKey)
 	weatherService := service.NewWeatherService(cache, provider)
 	weatherHandler := handler.NewWeatherHandler(weatherService)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /weather", weatherHandler.GetWeather)
+	mux.HandleFunc("/weather", weatherHandler.GetWeather)
 
-	log.Println("server berjalan di :8080")
-	if err := http.ListenAndServe(":8080", mux); err != nil {
+	addr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)
+	srv := &http.Server{
+		Addr:         addr,
+		Handler:      mux,
+		ReadTimeout:  5 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout:  120 * time.Second,
+	}
+
+	log.Printf("server running at %s", addr)
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatalf("server error: %v", err)
 	}
 }
