@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"log"
+	"strings"
 
 	"github.com/hazubeep/weather-api/internal/domain"
 )
@@ -18,7 +19,10 @@ func NewWeatherService(cache domain.WeatherCache, provider domain.WeatherProvide
 
 // TODO: Pisahkan error handling koneksi dan caching redis
 func (s *WeatherService) GetWeather(ctx context.Context, city string) (domain.Weather, error) {
-	cached, err := s.cache.Get(ctx, city)
+
+	normalized := strings.ToLower(strings.TrimSpace(city))
+
+	cached, err := s.cache.Get(ctx, normalized)
 	if err == nil {
 		log.Printf("cache hit for city: %s", city)
 		return cached, nil
@@ -31,7 +35,7 @@ func (s *WeatherService) GetWeather(ctx context.Context, city string) (domain.We
 		return domain.Weather{}, err
 	}
 
-	if err := s.cache.Set(ctx, city, fresh); err != nil {
+	if err := s.cache.Set(ctx, normalized, fresh); err != nil {
 		log.Printf("failed to save to cache for city %s: %v", city, err)
 	}
 
