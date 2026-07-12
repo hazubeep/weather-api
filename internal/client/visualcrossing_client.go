@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
+	"time"
 
 	"github.com/hazubeep/weather-api/internal/domain"
 )
@@ -31,11 +33,17 @@ type visualCrossingResponse struct {
 }
 
 type visualCrossingClient struct {
-	apiKey string
+	apiKey     string
+	httpClient *http.Client
+	baseURL    string
 }
 
 func NewVisualCrossingClient(apiKey string) *visualCrossingClient {
-	return &visualCrossingClient{apiKey: apiKey}
+	return &visualCrossingClient{
+		apiKey:     apiKey,
+		httpClient: &http.Client{Timeout: 10 * time.Second},
+		baseURL:    "https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline",
+	}
 }
 
 func toDomain(raw visualCrossingResponse) domain.Weather {
@@ -69,17 +77,18 @@ func toDomain(raw visualCrossingResponse) domain.Weather {
 
 func (c *visualCrossingClient) FetchWeather(ctx context.Context, city string) (domain.Weather, error) {
 
-	url := fmt.Sprintf(
-		"https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/%s?key=%s&include=current&unitGroup=metric&contentType=json",
-		city, c.apiKey,
+	escaped := url.PathEscape(city)
+	urlStr := fmt.Sprintf(
+		"%s/%s?key=%s&include=current&unitGroup=metric&contentType=json",
+		c.baseURL, escaped, c.apiKey,
 	)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlStr, nil)
 	if err != nil {
 		return domain.Weather{}, fmt.Errorf("Failed to make request: %w", err)
 	}
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return domain.Weather{}, fmt.Errorf("failed to connect to Visual Crossing: %w", err)
 	}
