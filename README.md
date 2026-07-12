@@ -2,7 +2,7 @@
 
 A simple weather API written in Go that fetches weather information from Visual Crossing and caches results in Redis.
 
-Project reference: https://roadmap.sh/projects/personal-blog
+Project reference: https://roadmap.sh/projects/weather-api-wrapper-service
 
 ## Features
 
