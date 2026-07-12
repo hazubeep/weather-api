@@ -38,7 +38,7 @@ func main() {
 	weatherHandler := handler.NewWeatherHandler(weatherService)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/weather", weatherHandler.GetWeather)
+	mux.HandleFunc("v1/api/weather", weatherHandler.GetWeather)
 
 	addr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)
 	srv := &http.Server{
